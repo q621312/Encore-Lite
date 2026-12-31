@@ -64,8 +64,9 @@ jobs:
           dpkg-deb -x original.deb build/test/root
           test -f build/test/root/var/jb/usr/bin/encore-patch
           install -m 755 build/test/encore-patch build/test/root/var/jb/usr/bin/encore-patch
-          dpkg-deb -e original.deb build/test/control
-          dpkg-deb -b build/test/root build/test/control encore-lite-0.6.8-ios15-export-test.deb
+          mkdir -p build/test/root/DEBIAN
+          dpkg-deb -e original.deb build/test/root/DEBIAN
+          dpkg-deb -b build/test/root encore-lite-0.6.8-ios15-export-test.deb
           dpkg-deb --info build/test/encore-lite-0.6.8-ios15-export-test.deb
           dpkg-deb --contents build/test/encore-lite-0.6.8-ios15-export-test.deb | grep 'usr/bin/encore-patch'
 
