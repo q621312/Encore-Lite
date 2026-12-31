@@ -67,7 +67,11 @@ for component in $components; do
     mounted=1
     cache="$(find "$mount" -type f -name dyld_shared_cache_arm64 -print -quit)"
     if [[ -n "$cache" ]]; then
-        python3 scripts/build_ios16_tbds.py --cache "$cache" --out "$work/tbds"
+        if [[ "$build" == "19G71" ]]; then
+            python3 scripts/build_ios15_tbds.py --cache "$cache" --out "$work/tbds"
+        else
+            python3 scripts/build_ios16_tbds.py --cache "$cache" --out "$work/tbds"
+        fi
         found=1
     fi
     hdiutil detach "$mount" >/dev/null
