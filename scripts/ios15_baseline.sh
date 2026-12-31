@@ -83,7 +83,7 @@ if [[ "$found" != 1 ]]; then
     echo "No dyld_shared_cache_arm64 found in the selected restore components: $components" >&2
     exit 1
 fi
-for lib in UIKit Foundation SwiftUI libswiftCore.dylib; do
+for lib in UIKit Foundation SwiftUI libswiftCore.dylib libswiftFoundation.dylib; do
     test -s "$work/tbds/$lib.tbd"
     wc -c "$work/tbds/$lib.tbd"
 done
