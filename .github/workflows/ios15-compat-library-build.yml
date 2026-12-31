@@ -22,7 +22,7 @@ permissions:
 jobs:
   build-ios15-compat:
     name: Compile and verify iOS 15.6 EncoreApps16
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 180
     steps:
       - name: Check out isolated iOS 15 export branch
@@ -34,6 +34,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Select Xcode 26 and legacy Foundation SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAIN_DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+          FOUNDATION_SDK=/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk
+          test -d "$MAIN_DEVELOPER_DIR"
+          test -d "$FOUNDATION_SDK/System/iOSSupport/System/Library/Frameworks"
+          echo "DEVELOPER_DIR=$MAIN_DEVELOPER_DIR" >> "$GITHUB_ENV"
+          echo "ENCORE_FOUNDATION_SDK=$FOUNDATION_SDK" >> "$GITHUB_ENV"
 
       - name: Inspect Xcode and iOS SDK
         run: |
@@ -48,7 +59,8 @@ jobs:
           echo "iOS SDK: $IOS_SDK"
           echo "macOS SDK path: $(xcrun --sdk macosx --show-sdk-path)"
           echo "iOS SDK path: $(xcrun --sdk iphoneos --show-sdk-path)"
-          echo "Building with the SDK versions reported above; SDK-specific source compatibility will be validated by compilation."
+          echo "Foundation seam SDK: $ENCORE_FOUNDATION_SDK"
+          echo "Main build uses Xcode 26 SDK; Foundation seam uses Xcode 16.4 SDK."
 
       - name: Restore cached Swiftly manager and Swift 6.4.2 toolchain
         id: swiftly-cache
