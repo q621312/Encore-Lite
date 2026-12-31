@@ -24,3 +24,6 @@ The iOS 15 capability gate was previously disabled. This branch enables `ELCapEx
 5. Install with TrollStore and launch on a non-jailbroken iOS 15 device. A successful build or static inspection alone is not a runtime pass.
 
 No full GitHub Actions build is started by this change.
+## Source-level CI
+
+Run the manual GitHub Actions workflow **iOS 15 export source checks** on this branch to check the 0.6.8 baseline, iOS 15 capability flags, companion-library manifest, jailbreak-entitlement stripping, and host-selection test. This workflow intentionally does not compile the compatibility dylib or create an IPA; it is a fast source gate before the longer build and runtime validation.
