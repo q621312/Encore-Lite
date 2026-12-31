@@ -36,7 +36,15 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
           xcrun --sdk iphoneos --show-sdk-path
 
-      - name: Install Swiftly and standalone Swift 6.4.2
+      - name: Restore cached Swiftly manager and Swift 6.4.2 toolchain
+        id: swiftly-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.swiftly
+          key: ${{ runner.os }}-${{ runner.arch }}-swiftly-6.4.2-v1
+
+      - name: Install Swiftly and standalone Swift 6.4.2 (cache miss only)
+        if: steps.swiftly-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -45,10 +53,20 @@ jobs:
           "$HOME/.swiftly/bin/swiftly" init --quiet-shell-followup
           source "$HOME/.swiftly/env.sh"
           swiftly install 6.4.2
+
+      - name: Activate and verify cached or newly installed Swift 6.4.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset TOOLCHAINS
+          test -x "$HOME/.swiftly/bin/swiftly"
+          test -f "$HOME/.swiftly/env.sh"
+          source "$HOME/.swiftly/env.sh"
           swiftly use 6.4.2
           echo "$HOME/.swiftly/bin" >> "$GITHUB_PATH"
-          swift --version
+          swift --version | tee /tmp/swift-version.txt
           swiftc --version
+          grep -F 'Apple Swift version 6.4.2' /tmp/swift-version.txt
 
       - name: Verify exact compiler and compile iOS 15 arm64 probe
         shell: bash
