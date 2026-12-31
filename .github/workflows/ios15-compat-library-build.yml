@@ -22,10 +22,10 @@ permissions:
 jobs:
   build-ios15-compat:
     name: Compile and verify iOS 15.6 EncoreApps16
-    runs-on: xcode-27
+    runs-on: macos-15-intel
     timeout-minutes: 180
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
       - name: Check out isolated iOS 15 export branch
         uses: actions/checkout@v4
@@ -45,8 +45,8 @@ jobs:
           xcode-select -p
           xcodebuild -version
           xcrun swift --version
-          test "$(xcrun --sdk macosx --show-sdk-version)" = "27.2"
-          test "$(xcrun --sdk iphoneos --show-sdk-version)" = "27.2"
+          test "$(xcrun --sdk macosx --show-sdk-version)" = "15.5"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = "18.5"
           echo "macOS SDK: $(xcrun --sdk macosx --show-sdk-path)"
           echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-path)"
 
