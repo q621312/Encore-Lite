@@ -60,6 +60,8 @@ def main():
     require("components=Cryptex1,SystemOS" in baseline_script and
             "component in key.split(',')" in baseline_script and
             "Optional restore component absent" in baseline_script and
+            "ordered_paths = sorted(paths)" in baseline_script and
+            "BuildIdentity contains multiple device/restore variants" in baseline_script and
             "required = {'OS'} if build == '19G71' else {'SystemOS'}" in baseline_script and
             "build_ios15_tbds.py" in baseline_script,
             "The iOS 16 restore-image extractor must handle combined or optional Cryptex1/SystemOS manifest components.", errors)
