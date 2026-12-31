@@ -212,7 +212,8 @@ def compile_all(work, *, mobile=False, diagnostics=(), ios15=False):
     sdk = Path(subprocess.check_output(['xcrun', '--show-sdk-path'], text=True).strip())
     ios = sdk / 'System/iOSSupport'
     frameworks = ios / 'System/Library/Frameworks'
-    common = ['swiftc', '-sdk', sdk, '-O', '-whole-module-optimization', '-enable-library-evolution', '-parse-as-library']
+    common = ['swiftc', '-sdk', sdk, '-O', '-whole-module-optimization', '-enable-library-evolution', '-parse-as-library',
+              '-enable-experimental-feature', 'ModuleSelector']
     if mobile:
         common += ['-D', 'ENCORE_MOBILE']
         if ios15:
