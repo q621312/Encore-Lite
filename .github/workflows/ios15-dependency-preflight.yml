@@ -1,0 +1,35 @@
+name: iOS 15 dependency preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios15-preflight:
+    name: Extract baselines and verify iOS 15 build inputs
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Check out isolated iOS 15 export branch
+        uses: actions/checkout@v4
+        with:
+          ref: ios15-standalone-export
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Opus build dependency
+        run: brew install opus
+
+      - name: Extract iOS 15.6 declarations
+        run: bash scripts/ios15_baseline.sh 19G71
+
+      - name: Extract iOS 16.7 declarations
+        run: bash scripts/ios15_baseline.sh 20H19
+
+      - name: Verify iOS 15 library build inputs (no compilation)
+        run: python3 scripts/build_lite.py --ios15 --prepared --check-inputs
