@@ -22,10 +22,8 @@ permissions:
 jobs:
   build-ios15-compat:
     name: Compile and verify iOS 15.6 EncoreApps16
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 180
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - name: Check out isolated iOS 15 export branch
         uses: actions/checkout@v4
@@ -37,17 +35,50 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Select and verify Swift 6.4.2 toolchain
+      - name: Inspect Xcode and iOS SDK
         run: |
           set -euo pipefail
-          test -d "$DEVELOPER_DIR"
-          xcode-select -p
+          uname -a
+          test "$(uname -m)" = "x86_64"
           xcodebuild -version
-          xcrun swift --version | tee /tmp/encore-swift-version.txt
-          grep -F 'swiftlang-6.4.2.1.9' /tmp/encore-swift-version.txt
-          test "$(xcrun --sdk iphoneos --show-sdk-version)" = "27.2"
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos --show-sdk-path
 
-      - name: Cache Swift runtime source checkout
+      - name: Restore cached Swiftly manager and Swift 6.4.2 toolchain
+        id: swiftly-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.swiftly
+            ~/Library/Developer/Toolchains
+          key: ${{ runner.os }}-${{ runner.arch }}-swiftly-6.4.2-v2
+
+      - name: Install Swiftly and standalone Swift 6.4.2 (cache miss only)
+        if: steps.swiftly-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://download.swift.org/swiftly/darwin/swiftly.pkg -o /tmp/swiftly.pkg
+          installer -pkg /tmp/swiftly.pkg -target CurrentUserHomeDirectory
+          "$HOME/.swiftly/bin/swiftly" init --quiet-shell-followup
+          source "$HOME/.swiftly/env.sh"
+          swiftly install 6.4.2
+
+      - name: Activate and verify Swift 6.4.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset TOOLCHAINS
+          test -x "$HOME/.swiftly/bin/swiftly"
+          test -f "$HOME/.swiftly/env.sh"
+          source "$HOME/.swiftly/env.sh"
+          swiftly use 6.4.2
+          echo "$HOME/.swiftly/bin" >> "$GITHUB_PATH"
+          swift --version | tee /tmp/encore-swift-version.txt
+          swiftc --version
+          grep -F 'Apple Swift version 6.4.2' /tmp/encore-swift-version.txt
+
+      - name: Cache Swift 6.4.2 runtime source checkout
         uses: actions/cache@v4
         with:
           path: build/modern/swiftrt/swift-6.4.2
