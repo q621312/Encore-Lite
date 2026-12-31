@@ -57,9 +57,19 @@ with zipfile.ZipFile(work / 'os.ipsw') as archive:
         if not paths and component not in required:
             print(f'Optional restore component absent: {component}')
             continue
-        if len(paths) != 1:
-            raise ValueError(f'Expected one {component} image, found {len(paths)}')
-        path = paths.pop()
+        if not paths:
+            if component in required:
+                raise ValueError(f'Missing required {component} restore image')
+            print(f'Optional restore component absent: {component}')
+            continue
+        # BuildIdentity contains multiple device/restore variants. All are
+        # valid candidates for this universal IPSW; use a stable first path
+        # rather than incorrectly requiring a single manifest path.
+        ordered_paths = sorted(paths)
+        print(f'{component}: {len(ordered_paths)} manifest image candidate(s)')
+        for candidate in ordered_paths:
+            print(f'  candidate: {candidate}')
+        path = ordered_paths[0]
         destination = work / (component + '.dmg')
         with archive.open(path) as src, destination.open('wb') as dst:
             shutil.copyfileobj(src, dst, 1024 * 1024)
