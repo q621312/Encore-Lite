@@ -24,7 +24,6 @@ jobs:
     name: Compile and verify iOS 15.6 EncoreApps16
     runs-on: macos-15-intel
     timeout-minutes: 180
-    env:
     steps:
       - name: Check out isolated iOS 15 export branch
         uses: actions/checkout@v4
