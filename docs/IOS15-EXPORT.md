@@ -21,6 +21,7 @@ On a macOS host with Xcode command-line tools and Homebrew:
 
 ```sh
 brew install opus
+brew install blacktop/tap/ipsw
 bash scripts/ios15_baseline.sh 19G71
 bash scripts/ios15_baseline.sh 20H19
 python3 scripts/build_lite.py --ios15 --prepared --check-inputs
@@ -29,7 +30,7 @@ python3 scripts/build_compat_fixture.py --check-inputs
 python3 scripts/build_compat_fixture.py
 ```
 
-The two baseline steps create the iOS 15.6 provider declarations and the iOS 16 provider declarations used to decide which symbols the adapter must supply. Run each `--check-inputs` command before compiling: the library preflight checks declarations, source inputs, Opus, and Xcode tools; the fixture preflight checks the built dylib, linker declarations, fixture sources, and Apple tools. Neither preflight starts a build. `--prepared` is intentional: the extraction script has already generated those declarations, while the temporary dyld cache itself is not retained. The Opus dependency is resolved through `brew --prefix opus` (or `ENCORE_OPUS_PREFIX` when explicitly overridden), including on Intel Homebrew hosts.
+The iOS 15.6 step uses `ipsw` to read the split iOS 15 dyld cache and extract the required Mach-O images, then uses Xcode TAPI to create linker stubs. This avoids using the repository's iOS 27-specific dyld parser against the older iOS 15 cache format. The iOS 16 provider step creates the declarations used to decide which symbols the adapter must supply. Run each `--check-inputs` command before compiling: the library preflight checks declarations, source inputs, Opus, and Xcode tools; the fixture preflight checks the built dylib, linker declarations, fixture sources, and Apple tools. Neither preflight starts a build. `--prepared` is intentional: the extraction script has already generated those declarations, while the temporary dyld cache itself is not retained. The Opus dependency is resolved through `brew --prefix opus` (or `ENCORE_OPUS_PREFIX` when explicitly overridden), including on Intel Homebrew hosts.
 
 The fixture is a focused typed-import/linkage test with a minimal app and the real iOS 15 compatibility dylib. It is not the complete Encore Lite package, does not prove that arbitrary decrypted apps export correctly, and does not replace the final TrollStore/non-jailbroken device test. The full tweak package also contains iOS 16/17 components and has additional build inputs; do not treat the iOS 15 library build as a complete package build.
 
