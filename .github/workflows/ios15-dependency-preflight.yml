@@ -28,6 +28,9 @@ jobs:
       - name: Install Opus build dependency
         run: brew install opus
 
+      - name: Install split-cache parser
+        run: brew install blacktop/tap/ipsw
+
       - name: Extract iOS 15.6 declarations
         run: bash scripts/ios15_baseline.sh 19G71
 
