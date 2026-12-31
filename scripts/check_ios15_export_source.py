@@ -67,6 +67,8 @@ def main():
             "Standalone export does not gate EncoreUIKit16 on the host capability.", errors)
 
     standalone = read("tweak/tests/standalone.py")
+    require("LC_BUILD_VERSION" in standalone and "LC_VERSION_MIN_IPHONEOS" in standalone,
+            "Standalone test does not verify Mach-O deployment targets against the iOS host.", errors)
     for marker, description in (
         ("--system", "the host selector"),
         ("build/ios15/19G71/compat/EncoreApps16.dylib", "the iOS 15 compatibility dylib"),
