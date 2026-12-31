@@ -2,6 +2,15 @@ name: iOS 15 dependency preflight
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - ios15-standalone-export
+    paths:
+      - "scripts/ios15_baseline.sh"
+      - "scripts/build_ios15_tbds.py"
+      - "scripts/build_ios16_tbds.py"
+      - "scripts/build_lite.py"
+      - ".github/workflows/ios15-dependency-preflight.yml"
 
 permissions:
   contents: read
