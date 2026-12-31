@@ -65,7 +65,7 @@ for component in $components; do
         continue
     fi
     mounted=1
-    cache="$(find "$mount" -type f -name dyld_shared_cache_arm64 -print -quit)"
+    cache="$(find "$mount" -type f \\( -name dyld_shared_cache_arm64 -o -name dyld_shared_cache_arm64e \\) ! -path '*/DriverKit/*' -print | sort | head -n 1)"
     if [[ -n "$cache" ]]; then
         if [[ "$build" == "19G71" ]]; then
             python3 scripts/build_ios15_tbds.py --cache "$cache" --out "$work/tbds"
