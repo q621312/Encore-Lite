@@ -131,24 +131,29 @@ def compile_foundation_ios15(work, sdk, flags, desktop, run):
     sys.path.insert(0, str(ROOT / 'scripts/modern/foundation'))
     import build_foundation_seam as seam
     port = work / 'foundation.o'
+    # Xcode 26 already declares the iOS 26 AttributedString views. Compile this
+    # backport against the Xcode 16.4 SDK while the rest of the build uses Xcode 26.
+    foundation_sdk = Path(os.environ.get('ENCORE_FOUNDATION_SDK', str(sdk))).expanduser()
+    if not (foundation_sdk / 'System/iOSSupport/System/Library/Frameworks').is_dir():
+        raise RuntimeError(f'ENCORE_FOUNDATION_SDK is not a valid macOS SDK with iOSSupport: {foundation_sdk}')
     upstream = sorted(seam.generate_upstream(ios15=True).glob('*.swift'))
     older = sorted((SHIMS / 'older15/foundation').glob('*.swift'))
     ab_source = SHIMS / 'older15/foundation/AttributeRunBoundaries16.swift'
     options_source = SHIMS / 'older15/foundation/LocalizationOptions16.swift'
     separately = {ab_source, options_source}
-    run(seam.swift_flags(Path(sdk)) + ['-D', 'ENCORE_IOS15', '-emit-object',
+    run(seam.swift_flags(foundation_sdk) + ['-D', 'ENCORE_IOS15', '-emit-object',
                                       *sorted(seam.SEAM_SOURCES.glob('*.swift')),
                                       *(p for p in older if p not in separately), *upstream, '-o', port])
     target_platform(port)
     ab = work / 'foundation-ab.o'
-    run(seam.swift_flags(Path(sdk)) + ['-D', 'ENCORE_IOS15', '-emit-object', ab_source, '-o', ab])
+    run(seam.swift_flags(foundation_sdk) + ['-D', 'ENCORE_IOS15', '-emit-object', ab_source, '-o', ab])
     target_platform(ab)
     import ios15_foundation16
     duration = work / 'foundation16.o'
     duration.write_bytes(ios15_foundation16.objects()[0].read_bytes())
     target_platform(duration)
     options = work / 'foundation-localization.o'
-    run(seam.swift_flags(Path(sdk)) + ['-D', 'ENCORE_IOS15', '-emit-object', options_source, '-o', options])
+    run(seam.swift_flags(foundation_sdk) + ['-D', 'ENCORE_IOS15', '-emit-object', options_source, '-o', options])
     target_platform(options)
     # Also everything that Foundation got with iOS 16, for what is defined here.
     wanted = sorted(set((SHIMS / 'mobile/foundation.txt').read_text().split()) | foundation_since_ios15())
@@ -162,7 +167,7 @@ def compile_foundation_ios15(work, sdk, flags, desktop, run):
     defined = (set(seam.nm_defined(port)) | set(seam.nm_defined(ab))
                | set(seam.nm_defined(duration)) | set(seam.nm_defined(options)))
     (work / 'foundation.unexport').write_text('\n'.join(sorted(defined - set(wanted))) + '\n')
-    run(seam.swift_flags(Path(sdk)) + ['-emit-module', '-emit-module-path', seam.MODULE + '.swiftmodule', *upstream,
+    run(seam.swift_flags(foundation_sdk) + ['-emit-module', '-emit-module-path', seam.MODULE + '.swiftmodule', *upstream,
                                        *[seam.SEAM_SOURCES / name for name in ('PredicateSupport.swift', 'PredicateCodableConfiguration.swift')]])
     tips = work / 'tips'
     tips.mkdir()
