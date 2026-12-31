@@ -15,6 +15,22 @@ The existing exporter already embeds the compatibility libraries selected by the
 
 The iOS 15 capability gate was previously disabled. This branch enables `ELCapExport`, updates the host-selection test, and adds `tweak/tests/standalone.py --system 15` so the standalone exporter can be checked against the iOS 15 library set and host-version fixture. The test-only `standalone` command now uses the selected host version rather than assuming either iOS 16.7 or iOS 17.0.
 
+## Reproducing the first iOS 15 library and fixture build
+
+On a macOS host with Xcode command-line tools and Homebrew:
+
+```sh
+brew install opus
+bash scripts/ios15_baseline.sh 19G71
+bash scripts/ios15_baseline.sh 20H19
+python3 scripts/build_lite.py --ios15 --prepared
+python3 scripts/build_compat_fixture.py
+```
+
+The two baseline steps create the iOS 15.6 provider declarations and the iOS 16 provider declarations used to decide which symbols the adapter must supply. `--prepared` is intentional: the extraction script has already generated those declarations, while the temporary dyld cache itself is not retained. The Opus dependency is resolved through `brew --prefix opus` (or `ENCORE_OPUS_PREFIX` when explicitly overridden), including on Intel Homebrew hosts.
+
+The fixture is a focused typed-import/linkage test with a minimal app and the real iOS 15 compatibility dylib. It is not the complete Encore Lite package, does not prove that arbitrary decrypted apps export correctly, and does not replace the final TrollStore/non-jailbroken device test. The full tweak package also contains iOS 16/17 components and has additional build inputs; do not treat the iOS 15 library build as a complete package build.
+
 ## Required validation before calling this complete
 
 1. Build the iOS 15 compatibility libraries and host patcher from the 0.6.8 source.
