@@ -13,7 +13,7 @@ This branch adds the iOS 15 export capability to the shared Encore Lite exporter
 
 The existing exporter already embeds the compatibility libraries selected by the running `ELSystem`, lowers each app and extension's `MinimumOSVersion` to the host version, removes App Store signatures, and signs the rewritten files without jailbreak-only entitlements. On iOS 15, `uikit` and `packs` are false, and `tweak/ios15/parts.py` supplies EncoreApps16 plus its seven companion libraries.
 
-The iOS 15 capability gate was previously disabled. This branch enables `ELCapExport` and updates the host-selection test to expect that gate.
+The iOS 15 capability gate was previously disabled. This branch enables `ELCapExport`, updates the host-selection test, and adds `tweak/tests/standalone.py --system 15` so the standalone exporter can be checked against the iOS 15 library set and host-version fixture. The test-only `standalone` command now uses the selected host version rather than assuming either iOS 16.7 or iOS 17.0.
 
 ## Required validation before calling this complete
 
