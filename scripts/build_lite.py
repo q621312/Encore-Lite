@@ -35,6 +35,7 @@ def main():
             BUILD / 'ios15/19G71/tbds/UIKit.tbd',
             BUILD / 'ios15/19G71/tbds/SwiftUI.tbd',
             BUILD / 'ios15/19G71/tbds/libswiftCore.dylib.tbd',
+            BUILD / 'ios15/19G71/tbds/libswiftFoundation.dylib.tbd',
         ]
         if args.prepared:
             required.append(BUILD / 'sdk131/ios16_tbds/SwiftUI.tbd')
