@@ -43,6 +43,13 @@ def main():
             "missing executable: " in lite_script,
             "The iOS 15 library builder must fail fast on missing declarations, mobile sources, Opus, or Xcode tools.", errors)
 
+    fixture_script = read("scripts/build_compat_fixture.py")
+    require("parser.add_argument('--check-inputs'" in fixture_script and
+            "IOS15 / 'UIKit.tbd'" in fixture_script and
+            "SOURCE / 'Fixture.swift'" in fixture_script and
+            "missing executable: " in fixture_script,
+            "The iOS 15 compatibility fixture must validate its library, declarations, source files, and Apple tools before compiling.", errors)
+
     baseline_script = read("scripts/ios15_baseline.sh")
     require("components=Cryptex1,SystemOS" in baseline_script and
             "sys.argv[3].split(',')" in baseline_script and
