@@ -1,6 +1,9 @@
 name: iOS 15 export source checks
 
 on:
+  push:
+    branches:
+      - ios15-standalone-export
   workflow_dispatch:
 
 permissions:
