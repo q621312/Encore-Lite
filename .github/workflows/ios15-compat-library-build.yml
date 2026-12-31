@@ -22,10 +22,9 @@ permissions:
 jobs:
   build-ios15-compat:
     name: Compile and verify iOS 15.6 EncoreApps16
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 180
     env:
-      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
       - name: Check out isolated iOS 15 export branch
         uses: actions/checkout@v4
@@ -41,14 +40,19 @@ jobs:
         run: |
           set -euo pipefail
           uname -a
-          test -d "$DEVELOPER_DIR"
           xcode-select -p
           xcodebuild -version
           xcrun swift --version
-          test "$(xcrun --sdk macosx --show-sdk-version)" = "15.5"
-          test "$(xcrun --sdk iphoneos --show-sdk-version)" = "18.5"
-          echo "macOS SDK: $(xcrun --sdk macosx --show-sdk-path)"
-          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-path)"
+          MACOS_SDK="$(xcrun --sdk macosx --show-sdk-version)"
+          IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "macOS SDK: $MACOS_SDK"
+          echo "iOS SDK: $IOS_SDK"
+          echo "macOS SDK path: $(xcrun --sdk macosx --show-sdk-path)"
+          echo "iOS SDK path: $(xcrun --sdk iphoneos --show-sdk-path)"
+          if [[ "$MACOS_SDK" != "15.5" || "$IOS_SDK" != "18.5" ]]; then
+            echo "::error::macos-26-intel default Xcode does not provide the required macOS 15.5 / iOS 18.5 SDK pair. Stop before compilation; do not silently build against a newer SDK."
+            exit 1
+          fi
 
       - name: Restore cached Swiftly manager and Swift 6.4.2 toolchain
         id: swiftly-cache
