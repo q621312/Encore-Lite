@@ -18,7 +18,7 @@ concurrency:
 jobs:
   probe:
     name: Install Swift 6.4.2 and compile against installed iOS SDK
-    runs-on: macos-26-arm64
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - name: Check out isolated iOS 15 export branch
