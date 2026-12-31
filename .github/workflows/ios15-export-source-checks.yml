@@ -43,5 +43,3 @@ jobs:
             tweak/tests/system15.py \
             tweak/tests/standalone.py
 
-      - name: Run iOS host-selection and capability tests
-        run: python3 tweak/tests/system15.py
