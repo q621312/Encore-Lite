@@ -62,6 +62,9 @@ jobs:
           echo "Foundation seam SDK: $ENCORE_FOUNDATION_SDK"
           echo "Main build uses Xcode 26 SDK; Foundation seam uses Xcode 16.4 SDK."
 
+      - name: Run iOS host-selection and capability tests
+        run: python3 tweak/tests/system15.py
+
       - name: Restore cached Swiftly manager and Swift 6.4.2 toolchain
         id: swiftly-cache
         uses: actions/cache@v4
