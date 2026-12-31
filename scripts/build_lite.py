@@ -48,14 +48,6 @@ def main():
                        for path in missing]
             details += ['missing executable: ' + tool for tool in missing_tools]
             parser.error('iOS 15 build prerequisites are incomplete:\\n  ' + '\\n  '.join(details))
-        if args.check_inputs:
-            print('iOS 15 library prerequisites: PASS')
-            print('Opus:', base.OPUS / 'lib/libopus.a')
-            print('iOS 15 declarations:', BUILD / 'ios15/19G71/tbds')
-            if args.prepared:
-                print('iOS 16 declarations:', BUILD / 'sdk131/ios16_tbds')
-            print('Xcode tools:', ', '.join(tools))
-            sys.exit(0)
     elif args.check_inputs:
         parser.error('--check-inputs is currently intended for --ios15')
 
@@ -63,10 +55,27 @@ def main():
         subprocess.run(args, check=True, cwd=base.ROOT)
 
     swift = BUILD / 'modern/swiftrt/swift-6.4.2'
-    if not all((swift / path).is_file() for path in ('include/swift/RemoteInspection/Records.h',
-                                                    'stdlib/public/LLVMSupport/SmallVector.cpp',
-                                                    'lib/Demangling/Demangler.cpp')):
+    runtime_sources = (
+        'include/swift/RemoteInspection/Records.h',
+        'stdlib/public/LLVMSupport/SmallVector.cpp',
+        'stdlib/public/stubs/Unicode/UnicodeData.cpp',
+        'lib/Demangling/Demangler.cpp',
+    )
+    if not all((swift / path).is_file() for path in runtime_sources):
         run('bash', SCRIPTS / 'modern/swiftrt/fetch_sources.sh')
+    missing_runtime = [path for path in runtime_sources if not (swift / path).is_file()]
+    if missing_runtime:
+        parser.error('Swift 6.4.2 runtime source checkout is incomplete:\\n  ' + '\\n  '.join(missing_runtime))
+
+    if args.check_inputs:
+        print('iOS 15 library prerequisites: PASS')
+        print('Opus:', base.OPUS / 'lib/libopus.a')
+        print('iOS 15 declarations:', BUILD / 'ios15/19G71/tbds')
+        if args.prepared:
+            print('iOS 16 declarations:', BUILD / 'sdk131/ios16_tbds')
+        print('Swift runtime sources:', ', '.join(runtime_sources))
+        print('Xcode tools:', ', '.join(tools))
+        sys.exit(0)
     if not args.prepared:
         run(sys.executable, SCRIPTS / 'build_ios16_tbds.py', '--cache', args.cache.resolve())
     run(sys.executable, SCRIPTS / 'build_mobile.py', *(['--ios15'] if args.ios15 else []))
