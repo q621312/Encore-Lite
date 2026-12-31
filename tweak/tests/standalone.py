@@ -34,7 +34,7 @@ ENV = dict(os.environ, ENCORE_SYSTEM=SYSTEM, ENCORE_TEST_IOS=SYSTEM)
 APPS = ['com.todoist.ios', 'com.anthropic.claude', 'com.getdropbox.Dropbox', 'org.linuxdo.community']
 JAILBREAK = {'platform-application', 'get-task-allow', 'run-unsigned-code', 'com.apple.private.skip-library-validation'}
 JAILBREAK_PATHS = ('/var/jb/', '/Library/MobileSubstrate/', '/usr/lib/libellekit', '/usr/lib/libsubstrate',
-                   '/usr/lib/libsubstitute', '/usr/lib/libhooker', '/private/preboot/')
+                   '/usr/lib/libsubstitute', '/usr/lib/libhooker', '/private/preboot/', 'ElleKit', 'Substrate', 'Substitute', 'libhooker')
 MACHO = b'\xcf\xfa\xed\xfe'
 
 
@@ -87,7 +87,7 @@ def check(ipa, app_name, minimums, system):
                     continue
                 path, weak = c[2], c[0] == 0x80000018
                 base = os.path.basename(path)
-                if path in PROVIDED.values() or path.startswith(('/usr/lib/encore', '/var/jb')) or any(token in path for token in JAILBREAK_PATHS):
+                if path in PROVIDED.values() or path.startswith(('/usr/lib/encore', '/var/jb')) or any(token.lower() in path.lower() for token in JAILBREAK_PATHS):
                     bad.append('%s: loads jailbreak-only path %s' % (n, path))
                 elif base in PROVIDED or base == 'EncoreUIKit16.dylib':
                     folder, near = os.path.dirname(n), set()
@@ -102,7 +102,7 @@ def check(ipa, app_name, minimums, system):
             if os.path.basename(n) != 'Info.plist' or not (n == 'Info.plist' or n.count('/') == 2 and os.path.dirname(n).endswith('.appex')):
                 continue
             info = plistlib.loads(z.read(top + n))
-            low = tuple(map(int, info.get('MinimumOSVersion', '0').split('.')))
+            low = info.get('MinimumOSVersion', '0')
             if version_tuple(low) > version_tuple(system) or 'UISupportedDevices' in info:
                 bad.append(n + ': minimum OS exceeds ' + system)
             before = minimums.get(n)
