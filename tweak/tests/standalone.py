@@ -33,11 +33,18 @@ SYSTEM = '16.7'
 ENV = dict(os.environ, ENCORE_SYSTEM=SYSTEM, ENCORE_TEST_IOS=SYSTEM)
 APPS = ['com.todoist.ios', 'com.anthropic.claude', 'com.getdropbox.Dropbox', 'org.linuxdo.community']
 JAILBREAK = {'platform-application', 'get-task-allow', 'run-unsigned-code', 'com.apple.private.skip-library-validation'}
+JAILBREAK_PATHS = ('/var/jb/', '/Library/MobileSubstrate/', '/usr/lib/libellekit', '/usr/lib/libsubstrate',
+                   '/usr/lib/libsubstitute', '/usr/lib/libhooker', '/private/preboot/')
 MACHO = b'\xcf\xfa\xed\xfe'
 
 
 def rpaths(raw):
     return [c[12:].split(b'\0')[0].decode() for c in raw if isinstance(c, bytes) and struct.unpack_from('<I', c)[0] == 0x8000001C]
+
+
+def version_tuple(value):
+    parts = tuple(map(int, str(value).split('.')))
+    return (parts + (0, 0, 0))[:3]
 
 
 def check(ipa, app_name, minimums, system):
@@ -80,8 +87,8 @@ def check(ipa, app_name, minimums, system):
                     continue
                 path, weak = c[2], c[0] == 0x80000018
                 base = os.path.basename(path)
-                if path in PROVIDED.values() or path.startswith(('/usr/lib/encore', '/var/jb')):
-                    bad.append('%s: loads %s' % (n, path))
+                if path in PROVIDED.values() or path.startswith(('/usr/lib/encore', '/var/jb')) or any(token in path for token in JAILBREAK_PATHS):
+                    bad.append('%s: loads jailbreak-only path %s' % (n, path))
                 elif base in PROVIDED or base == 'EncoreUIKit16.dylib':
                     folder, near = os.path.dirname(n), set()
                     for place in rpaths(raw) if path.startswith('@rpath/') else ['']:
@@ -96,10 +103,10 @@ def check(ipa, app_name, minimums, system):
                 continue
             info = plistlib.loads(z.read(top + n))
             low = tuple(map(int, info.get('MinimumOSVersion', '0').split('.')))
-            if low > tuple(map(int, system.split('.'))) or 'UISupportedDevices' in info:
+            if version_tuple(low) > version_tuple(system) or 'UISupportedDevices' in info:
                 bad.append(n + ': minimum OS exceeds ' + system)
             before = minimums.get(n)
-            if before and tuple(map(int, before.split('.'))) > tuple(map(int, system.split('.'))) and info.get('EncoreMinimumOSVersion') != before:
+            if before and version_tuple(before) > version_tuple(system) and info.get('EncoreMinimumOSVersion') != before:
                 bad.append(n + ': forgot that it needed ' + before)
         required = ['Frameworks/e/EncoreApps16.dylib']
         if system.startswith('16.'):
@@ -110,12 +117,21 @@ def check(ipa, app_name, minimums, system):
         if system.startswith('15.') and 'Frameworks/e/EncoreUIKit16.dylib' in names:
             bad.append('iOS 15 export must not carry EncoreUIKit16')
         with tempfile.TemporaryDirectory() as d:          # what it is signed with
-            main = plistlib.loads(z.read(top + 'Info.plist'))['CFBundleExecutable']
-            program = Path(d) / 'main'
-            program.write_bytes(z.read(top + main))
-            given = subprocess.run(['ldid', '-e', program], capture_output=True).stdout
-            if JAILBREAK & set(plistlib.loads(given) if given.strip() else {}):
-                bad.append('signed with entitlements only a jailbreak has')
+            bundles = ['Info.plist'] + sorted(n for n in names if n.endswith('.appex/Info.plist'))
+            for index, plist in enumerate(bundles):
+                info = plistlib.loads(z.read(top + plist))
+                executable = info.get('CFBundleExecutable')
+                if not executable:
+                    continue
+                rel = os.path.join(os.path.dirname(plist), executable)
+                if rel not in names:
+                    bad.append(plist + ': executable is missing')
+                    continue
+                program = Path(d) / ('program-' + str(index))
+                program.write_bytes(z.read(top + rel))
+                given = subprocess.run(['ldid', '-e', program], capture_output=True).stdout
+                if JAILBREAK & set(plistlib.loads(given) if given.strip() else {}):
+                    bad.append(plist + ': signed with entitlements only a jailbreak has')
             for rel in sorted(n for n in names if n.startswith('Frameworks/e/')):
                 image = z.read(top + rel)
                 if image[:4] != MACHO:
