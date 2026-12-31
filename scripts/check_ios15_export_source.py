@@ -38,8 +38,8 @@ def main():
     lite_script = read("scripts/build_lite.py")
     require("parser.add_argument('--check-inputs'" in lite_script and
             "base.missing_mobile_inputs()" in lite_script and
-            "build/ios15/19G71/tbds/Foundation.tbd" in lite_script and
-            "build/sdk131/ios16_tbds/SwiftUI.tbd" in lite_script and
+            "ios15/19G71/tbds/Foundation.tbd" in lite_script and
+            "sdk131/ios16_tbds/SwiftUI.tbd" in lite_script and
             "missing executable: " in lite_script,
             "The iOS 15 library builder must fail fast on missing declarations, mobile sources, Opus, or Xcode tools.", errors)
 
