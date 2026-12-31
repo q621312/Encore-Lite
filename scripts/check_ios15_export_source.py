@@ -62,8 +62,8 @@ def main():
             "for component in $components" in baseline_script and
             "build_ios15_tbds.py" in baseline_script,
             "The iOS 16 restore-image extractor must handle Cryptex1 and SystemOS as separate manifest components.", errors)
-    require("find \"$mount\" -type f -name dyld_shared_cache_arm64" in baseline_script,
-            "The restore-image extractor must locate the dyld cache in the mounted component images.", errors)
+    require("dyld_shared_cache_arm64e" in baseline_script and "! -path '*/DriverKit/*'" in baseline_script,
+            "The restore-image extractor must select the host cache and exclude DriverKit caches.", errors)
 
     system = read("tweak/ios15/system.h")
     require("ELCapExport" in system,
