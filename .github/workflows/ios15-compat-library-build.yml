@@ -22,7 +22,7 @@ permissions:
 jobs:
   build-ios15-compat:
     name: Compile and verify iOS 15.6 EncoreApps16
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 180
     env:
     steps:
@@ -50,7 +50,7 @@ jobs:
           echo "macOS SDK path: $(xcrun --sdk macosx --show-sdk-path)"
           echo "iOS SDK path: $(xcrun --sdk iphoneos --show-sdk-path)"
           if [[ "$MACOS_SDK" != "15.5" || "$IOS_SDK" != "18.5" ]]; then
-            echo "::error::macos-26-intel default Xcode does not provide the required macOS 15.5 / iOS 18.5 SDK pair. Stop before compilation; do not silently build against a newer SDK."
+            echo "::error::macos-15-intel image does not provide the required macOS 15.5 / iOS 18.5 SDK pair. Stop before compilation; do not silently build against a newer SDK."
             exit 1
           fi
 
