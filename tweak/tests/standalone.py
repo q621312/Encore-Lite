@@ -47,6 +47,10 @@ def version_tuple(value):
     return (parts + (0, 0, 0))[:3]
 
 
+def packed_version(value):
+    return (value >> 16, (value >> 8) & 0xff, value & 0xff)
+
+
 def check(ipa, app_name, minimums, system):
     bad = []
     with zipfile.ZipFile(ipa) as z:
@@ -70,8 +74,19 @@ def check(ipa, app_name, minimums, system):
             programs += 1
             raw, _, _ = commands(data)
             for c in raw:
-                if isinstance(c, bytes) and struct.unpack_from('<I', c)[0] == 0x2C and struct.unpack_from('<I', c, 16)[0]:
+                if not isinstance(c, bytes):
+                    continue
+                command = struct.unpack_from('<I', c)[0]
+                if command == 0x2C and struct.unpack_from('<I', c, 16)[0]:
                     bad.append(n + ': encrypted')
+                elif command == 0x32:  # LC_BUILD_VERSION: dyld checks the Mach-O deployment target too
+                    minimum = struct.unpack_from('<I', c, 12)[0]
+                    if packed_version(minimum) > version_tuple(system):
+                        bad.append('%s: Mach-O minos %s exceeds %s' % (n, '.'.join(map(str, packed_version(minimum))), system))
+                elif command == 0x25:  # LC_VERSION_MIN_IPHONEOS (legacy)
+                    minimum = struct.unpack_from('<I', c, 8)[0]
+                    if packed_version(minimum) > version_tuple(system):
+                        bad.append('%s: legacy Mach-O minos %s exceeds %s' % (n, '.'.join(map(str, packed_version(minimum))), system))
             kind = struct.unpack_from('<I', data, 12)[0]
             if system.startswith('16.') and (n == 'Frameworks/e/EncoreApps16.dylib' or any(not isinstance(c, bytes) and c[2].endswith('/EncoreApps16.dylib') for c in raw)):
                 try:
