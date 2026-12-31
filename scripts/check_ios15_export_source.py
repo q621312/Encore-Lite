@@ -53,7 +53,7 @@ def main():
     ios15_tbd_script = read("scripts/build_ios15_tbds.py")
     require("ipsw" in ios15_tbd_script and "dyld" in ios15_tbd_script and
             "tapi" in ios15_tbd_script and all(name in ios15_tbd_script for name in
-            ("UIKit", "Foundation", "SwiftUI", "libswiftCore.dylib", "libswiftFoundation.dylib")),
+            ("/System/Library/Frameworks/UIKit.framework/UIKit", "/System/Library/Frameworks/Foundation.framework/Foundation", "/System/Library/Frameworks/SwiftUI.framework/SwiftUI", "/usr/lib/swift/libswiftCore.dylib", "/usr/lib/swift/libswiftFoundation.dylib")),
             "The iOS 15 stub generator must use split-cache-aware IPSW extraction and TAPI for all required host libraries.", errors)
 
     baseline_script = read("scripts/ios15_baseline.sh")
