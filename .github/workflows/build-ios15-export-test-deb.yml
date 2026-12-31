@@ -1,0 +1,80 @@
+name: Build iOS 15 IPA-export test package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios15-export-068-baseline
+    paths:
+      - tweak/ios15/system.h
+      - tweak/patcher/**
+      - .github/workflows/build-ios15-export-test-deb.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-deb:
+    name: Compile iOS 15 export-enabled patcher and repack v0.6.8
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact test branch
+        uses: actions/checkout@v4
+        with:
+          ref: ios15-export-068-baseline
+
+      - name: Install packaging and signing tools
+        run: |
+          brew install ldid dpkg
+
+      - name: Download and verify the original v0.6.8 rootless package
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/q621312/Encore-Lite/releases/download/v0.6.8/dev.px86.encore-lite_0.6.8_iphoneos-arm64.deb \
+            -o original.deb
+          echo "74afa40d26cca83a2ee459f7f8e73c680d324872d18d5c296486220fc9dd1ac0  original.deb" | shasum -a 256 -c -
+
+      - name: Compile the modified arm64 patcher for iOS 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          mkdir -p build/test
+          clang++ -target arm64-apple-ios15.0 -isysroot "$SDK" -mcpu=apple-a9 \
+            -std=c++17 -fobjc-arc -O2 -Wall -Werror -Wno-missing-field-initializers \
+            -DENCORE_JAILBREAK=1 -lsqlite3 \
+            tweak/patcher/metallib.cpp tweak/patcher/fixups.cpp tweak/patcher/processor.cpp \
+            tweak/patcher/rewrite.cpp tweak/patcher/exports.cpp tweak/patcher/ipa.cpp \
+            tweak/patcher/main.mm \
+            -framework Foundation -framework Security -lz \
+            -o build/test/encore-patch
+          strip -x build/test/encore-patch
+          ldid -Stweak/patcher/entitlements.plist build/test/encore-patch
+          file build/test/encore-patch
+          xcrun --sdk iphoneos lipo -info build/test/encore-patch
+
+      - name: Replace only encore-patch in the verified v0.6.8 package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/test/root
+          dpkg-deb -x original.deb build/test/root
+          test -f build/test/root/var/jb/usr/bin/encore-patch
+          install -m 755 build/test/encore-patch build/test/root/var/jb/usr/bin/encore-patch
+          dpkg-deb -e original.deb build/test/control
+          dpkg-deb -b build/test/root build/test/control encore-lite-0.6.8-ios15-export-test.deb
+          dpkg-deb --info build/test/encore-lite-0.6.8-ios15-export-test.deb
+          dpkg-deb --contents build/test/encore-lite-0.6.8-ios15-export-test.deb | grep 'usr/bin/encore-patch'
+
+      - name: Upload test package and compiled patcher
+        uses: actions/upload-artifact@v4
+        with:
+          name: encore-lite-0.6.8-ios15-export-test
+          path: |
+            build/test/encore-lite-0.6.8-ios15-export-test.deb
+            build/test/encore-patch
+          if-no-files-found: error
+          retention-days: 14
