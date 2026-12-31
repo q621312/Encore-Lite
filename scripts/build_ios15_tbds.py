@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import tempfile
 
-LIBRARIES = ("UIKit", "Foundation", "SwiftUI", "libswiftCore.dylib")
+LIBRARIES = ("UIKit", "Foundation", "SwiftUI", "libswiftCore.dylib", "libswiftFoundation.dylib")
 
 
 def run(command):
