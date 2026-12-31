@@ -97,7 +97,7 @@ def check(ipa, app_name, minimums, system):
             info = plistlib.loads(z.read(top + n))
             low = tuple(map(int, info.get('MinimumOSVersion', '0').split('.')))
             if low > tuple(map(int, system.split('.'))) or 'UISupportedDevices' in info:
-                bad.append(n + ': iOS 16 refuses it')
+                bad.append(n + ': minimum OS exceeds ' + system)
             before = minimums.get(n)
             if before and tuple(map(int, before.split('.'))) > tuple(map(int, system.split('.'))) and info.get('EncoreMinimumOSVersion') != before:
                 bad.append(n + ': forgot that it needed ' + before)
@@ -116,10 +116,14 @@ def check(ipa, app_name, minimums, system):
             given = subprocess.run(['ldid', '-e', program], capture_output=True).stdout
             if JAILBREAK & set(plistlib.loads(given) if given.strip() else {}):
                 bad.append('signed with entitlements only a jailbreak has')
-            library = Path(d) / 'EncoreApps16.dylib'
-            library.write_bytes(z.read(top + 'Frameworks/e/EncoreApps16.dylib'))
-            if subprocess.run(['codesign', '-v', library], capture_output=True).returncode:
-                bad.append('EncoreApps16 has no valid signature')
+            for rel in sorted(n for n in names if n.startswith('Frameworks/e/')):
+                image = z.read(top + rel)
+                if image[:4] != MACHO:
+                    continue
+                library = Path(d) / ('embedded-' + str(len(list(Path(d).iterdir()))))
+                library.write_bytes(image)
+                if subprocess.run(['codesign', '-v', library], capture_output=True).returncode:
+                    bad.append(rel + ': no valid signature')
     return programs, bad
 
 
