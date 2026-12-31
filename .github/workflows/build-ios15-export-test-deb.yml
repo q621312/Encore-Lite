@@ -28,12 +28,18 @@ jobs:
         with:
           ref: ios15-export-068-baseline
 
-      - name: Verify Intel macOS runner and install prebuilt packaging tools
+      - name: Verify Intel macOS runner and install pinned ldid binary
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = "x86_64"
-          brew install --force-bottle ldid dpkg
+          mkdir -p "$HOME/.local/bin"
+          curl --fail --location --retry 3 \
+            https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_macosx_x86_64 \
+            -o "$HOME/.local/bin/ldid"
+          chmod 755 "$HOME/.local/bin/ldid"
+          "$HOME/.local/bin/ldid" -h >/dev/null
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Download and verify the original v0.6.8 rootless package
         shell: bash
