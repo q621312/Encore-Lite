@@ -1,0 +1,38 @@
+name: Export verified v0.6.8 release asset
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios15-export-068-baseline
+    paths:
+      - .github/workflows/export-v068-release-artifact.yml
+
+permissions:
+  contents: read
+
+jobs:
+  export-release-asset:
+    name: Verify and upload original v0.6.8 DEB
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download original release asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://github.com/q621312/Encore-Lite/releases/download/v0.6.8/dev.px86.encore-lite_0.6.8_iphoneos-arm64.deb"
+          curl --fail --location --retry 3 --output encore-lite-v0.6.8-original.deb "$url"
+
+      - name: Verify SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "74afa40d26cca83a2ee459f7f8e73c680d324872d18d5c296486220fc9dd1ac0  encore-lite-v0.6.8-original.deb" | sha256sum --check
+
+      - name: Upload verified release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: encore-lite-v0.6.8-original-deb
+          path: encore-lite-v0.6.8-original.deb
+          if-no-files-found: error
+          retention-days: 14
