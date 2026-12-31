@@ -58,10 +58,11 @@ def main():
 
     baseline_script = read("scripts/ios15_baseline.sh")
     require("components=Cryptex1,SystemOS" in baseline_script and
-            "sys.argv[3].split(',')" in baseline_script and
-            "for component in $components" in baseline_script and
+            "component in key.split(',')" in baseline_script and
+            "Optional restore component absent" in baseline_script and
+            "required = {'OS'} if build == '19G71' else {'SystemOS'}" in baseline_script and
             "build_ios15_tbds.py" in baseline_script,
-            "The iOS 16 restore-image extractor must handle Cryptex1 and SystemOS as separate manifest components.", errors)
+            "The iOS 16 restore-image extractor must handle combined or optional Cryptex1/SystemOS manifest components.", errors)
     require("dyld_shared_cache_arm64e" in baseline_script and "! -path '*/DriverKit/*'" in baseline_script,
             "The restore-image extractor must select the host cache and exclude DriverKit caches.", errors)
 
