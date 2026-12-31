@@ -14,7 +14,7 @@ extension AttributedString.Runs {
         public func makeIterator() -> AttributedString.Runs.Iterator { runs.makeIterator() }
     }
 
-    public subscript(nsAttributedStringKeys keys: [NSAttributedString.Key]) -> AttributedString.Runs.EncoreFoundationSeam::NSAttributesSlice {
+    public subscript(nsAttributedStringKeys keys: [NSAttributedString.Key]) -> AttributedString.Runs.NSAttributesSlice {
         NSAttributesSlice(runs: self, keys: keys.map(\.rawValue))
     }
 }
