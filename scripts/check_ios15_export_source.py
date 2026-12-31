@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Fail-fast source audit for the iOS 15 standalone IPA export path.
+
+This is deliberately a source-level gate. It does not claim that an IPA was
+built, that Mach-O dependencies resolve on a device, or that TrollStore launch
+has passed.
+"""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path):
+    return (ROOT / path).read_text()
+
+
+def require(condition, message, errors):
+    if not condition:
+        errors.append(message)
+
+
+def main():
+    errors = []
+    control = read("tweak/package/control")
+    version = re.search(r"^Version:\\s*(.+)$", control, re.M)
+    require(bool(version and version.group(1).strip() == "0.6.8"),
+            "The source baseline is not Encore Lite 0.6.8.", errors)
+
+    system = read("tweak/ios15/system.h")
+    require("ELCapExport" in system,
+            "iOS 15 does not advertise ELCapExport.", errors)
+    require(bool(re.search(r'\.runtimeHooks\\s*=\\s*""', system)),
+            "iOS 15 runtimeHooks must remain empty for standalone operation.", errors)
+    require(bool(re.search(r'\.uikit\\s*=\\s*false', system)),
+            "iOS 15 must not request the iOS 16 UIKit hook library.", errors)
+    require(bool(re.search(r'\.packs\\s*=\\s*false', system)),
+            "iOS 15 must not request the parameter-pack runtime hook.", errors)
+
+    parts = read("tweak/ios15/parts.py")
+    expected = {
+        "EncoreApps16.dylib",
+        "libswiftObservation.dylib",
+        "libswiftSynchronization.dylib",
+        "libswift_errno.dylib",
+        "libswift_stdio.dylib",
+        "libswift_signal.dylib",
+        "ImagePlayground",
+        "ContactProvider",
+    }
+    declared = set(re.findall(r"['\"]([^'\"]+)['\"]\\s*:\\s*BUILD", parts))
+    missing = sorted(expected - declared)
+    require(not missing, "iOS 15 compatibility bundle omits: " + ", ".join(missing), errors)
+
+    main = read("tweak/patcher/main.mm")
+    require("static Signing plainSigning" in main and
+            all(name in main for name in (
+                "platform-application", "get-task-allow",
+                "run-unsigned-code", "com.apple.private.skip-library-validation")),
+            "Standalone signing does not explicitly strip jailbreak-only entitlements.", errors)
+    require("const ELSystem *here = ELSystemHere(); const bool packs = here && here->packs;" in main,
+            "Standalone export does not derive runtime redirection from the selected host.", errors)
+    require("if (packs) c.data = encore_redirect_runtime(std::move(c.data), false);" in main,
+            "Standalone export runtime redirection is not gated by the host's packs flag.", errors)
+    require("kSystem->uikit ? kUIKit : nil" in main,
+            "Standalone export does not gate EncoreUIKit16 on the host capability.", errors)
+
+    standalone = read("tweak/tests/standalone.py")
+    for marker, description in (
+        ("--system", "the host selector"),
+        ("build/ios15/19G71/compat/EncoreApps16.dylib", "the iOS 15 compatibility dylib"),
+        ("build/ios15/19G71/tbds", "the iOS 15 linker declarations"),
+        ("JAILBREAK_PATHS", "jailbreak-only load-path checks"),
+        ("no valid signature", "embedded library signature checks"),
+        ("signed with entitlements only a jailbreak has", "jailbreak entitlement checks"),
+    ):
+        require(marker in standalone, "Standalone test is missing " + description + ".", errors)
+
+    if errors:
+        print("iOS 15 standalone export source audit: FAILED")
+        for error in errors:
+            print(" - " + error)
+        return 1
+    print("iOS 15 standalone export source audit: PASS")
+    print("Baseline: Encore Lite 0.6.8")
+    print("Compatibility images checked in source: " + ", ".join(sorted(expected)))
+    print("Note: this is not a build or a device runtime test.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
