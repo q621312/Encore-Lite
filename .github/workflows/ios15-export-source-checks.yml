@@ -1,0 +1,36 @@
+name: iOS 15 export source checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-checks:
+    name: Source audit and host-selection tests
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Check out isolated development branch
+        uses: actions/checkout@v4
+        with:
+          ref: ios15-standalone-export
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit iOS 15 standalone-export source
+        run: python3 scripts/check_ios15_export_source.py
+
+      - name: Check Python syntax
+        run: |
+          python3 -m py_compile \
+            scripts/check_ios15_export_source.py \
+            tweak/tests/system15.py \
+            tweak/tests/standalone.py
+
+      - name: Run iOS host-selection and capability tests
+        run: python3 tweak/tests/system15.py
