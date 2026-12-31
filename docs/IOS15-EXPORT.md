@@ -21,7 +21,8 @@ The iOS 15 capability gate was previously disabled. This branch enables `ELCapEx
 2. Export a decrypted app under the iOS 15 host fixture.
 3. Inspect every Mach-O in the IPA: no encrypted slices, no unresolved Encore paths, all seven companion libraries present when referenced, and no jailbreak-only entitlements.
 4. Verify app and extension `MinimumOSVersion` values are lowered to the actual iOS 15 host version and preserve the original requirement in `EncoreMinimumOSVersion`.
-5. Install with TrollStore and launch on a non-jailbroken iOS 15 device. A successful build or static inspection alone is not a runtime pass.
+5. Verify every exported Mach-O's `LC_BUILD_VERSION` / legacy iOS deployment target is no newer than the host, in addition to checking every app and extension `MinimumOSVersion`.
+6. Install with TrollStore and launch on a non-jailbroken iOS 15 device. A successful build or static inspection alone is not a runtime pass.
 
 No full GitHub Actions build is started by this change.
 ## Source-level CI
