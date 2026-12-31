@@ -1,0 +1,88 @@
+name: Swift 6.4.2 standalone toolchain probe
+
+on:
+  push:
+    branches:
+      - ios15-standalone-export
+    paths:
+      - ".github/workflows/swift-642-macos26-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-642-macos26-probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Install Swift 6.4.2 and compile against installed iOS SDK
+    runs-on: macos-26-arm64
+    timeout-minutes: 25
+    steps:
+      - name: Check out isolated iOS 15 export branch
+        uses: actions/checkout@v4
+        with:
+          ref: ios15-standalone-export
+
+      - name: Inspect runner and existing Apple SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -a
+          uname -m
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Install Swiftly and standalone Swift 6.4.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://download.swift.org/swiftly/darwin/swiftly.pkg -o /tmp/swiftly.pkg
+          installer -pkg /tmp/swiftly.pkg -target CurrentUserHomeDirectory
+          "$HOME/.swiftly/bin/swiftly" init --quiet-shell-followup
+          source "$HOME/.swiftly/env.sh"
+          swiftly install 6.4.2
+          swiftly use 6.4.2
+          echo "$HOME/.swiftly/bin" >> "$GITHUB_PATH"
+          echo "TOOLCHAINS=$(find "$HOME/Library/Developer/Toolchains" -maxdepth 2 -name Info.plist -print -quit | xargs -I{} /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "{}")" >> "$GITHUB_ENV"
+          swift --version
+          swiftc --version
+
+      - name: Verify exact compiler and compile iOS 15 arm64 probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$HOME/.swiftly/env.sh"
+          swiftly use 6.4.2
+          swift --version | tee /tmp/swift-version.txt
+          grep -F 'swiftlang-6.4.2.1.9' /tmp/swift-version.txt
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "Using iPhoneOS SDK $SDK_VERSION at $SDK"
+          cat > /tmp/EncoreSwift642Probe.swift <<'SWIFT'
+          import UIKit
+
+          @available(iOS 15.0, *)
+          public final class EncoreSwift642Probe: UIViewController {
+              public func makeProbeView() -> UIView {
+                  UIView(frame: .zero)
+              }
+          }
+          SWIFT
+          swiftc -sdk "$SDK" \
+            -target arm64-apple-ios15.0 \
+            -enable-experimental-feature ModuleSelector \
+            -parse-as-library \
+            -emit-object /tmp/EncoreSwift642Probe.swift \
+            -o /tmp/EncoreSwift642Probe.o
+          file /tmp/EncoreSwift642Probe.o
+          xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" -miphoneos-version-min=15.0 -x c -c -o /tmp/EncoreSDKProbe.o - <<'C'
+          #include <TargetConditionals.h>
+          int encore_ios15_sdk_probe(void) { return TARGET_OS_IPHONE ? 15 : 0; }
+          C
+          file /tmp/EncoreSDKProbe.o
+          test -s /tmp/EncoreSwift642Probe.o
+          test -s /tmp/EncoreSDKProbe.o
