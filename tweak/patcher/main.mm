@@ -2656,9 +2656,11 @@ int main(int argc, char **argv) {
             if ([command isEqual:@"standalone"] && argc >= 8) {
                 Findings found; { std::ifstream in(args[7].fileSystemRepresentation); if (!in) fail(@"missing %@", args[7]); addFindings(found, in); }
                 NSString *folder = args[5]; auto exports = encore_tbd_exports(args[6].fileSystemRepresentation);
+                const uint32_t host = hostVersion();
                 makeStandalone(args[2], text(infoOf(args[2])[@"CFBundleExecutable"]), argc > 8, settingsFrom(args[4], [folder stringByAppendingPathComponent:@"EncoreApps16.dylib"]), found, *exports,
                                [&](const std::string &name) { return [folder stringByAppendingPathComponent:@(fileName(name).c_str())]; },
-                               ELSystemHere()->uikit ? [folder stringByAppendingPathComponent:@"EncoreUIKit16.dylib"] : nil, @[], ELSystemHere()->uikit ? @"16.7" : @"17.0");
+                               ELSystemHere()->uikit ? [folder stringByAppendingPathComponent:@"EncoreUIKit16.dylib"] : nil, @[],
+                               [NSString stringWithFormat:@"%u.%u", host >> 16, host >> 8 & 255]);
                 encore_write_ipa(args[2].stringByStandardizingPath.fileSystemRepresentation, args[3].fileSystemRepresentation);
                 return 0;
             }
