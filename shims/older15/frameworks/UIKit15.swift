@@ -55,9 +55,19 @@ extension UISheetPresentationController.Detent {
 extension UIMenu {
     @_silgen_name("$sSo6UIMenuC5UIKitE5title8subtitle5image10identifier7options20preferredElementSize8childrenABSS_SSSgSo7UIImageCSgSo0A10IdentifieraSgSo0A7OptionsVSo0aiJ0VSaySo0aI0CGtcfC")
     public class func encoreMake(title: String, subtitle: String?, image: UIImage?, identifier: UIMenu.Identifier?, options: UIMenu.Options, size: UIMenu.ElementSize, children: [UIMenuElement]) -> UIMenu {
-        let menu = UIMenu(title: title, image: image, identifier: identifier, options: options, children: children)
-        menu.subtitle = subtitle
-        return menu
+        // Invoke the iOS 13 Objective-C initializer directly. Calling the Swift-imported
+        // initializer here produces an ownership-signature mismatch with newer Swift toolchains.
+        // iOS 15 has no subtitle / preferredElementSize API, so those iOS 16 additions are ignored.
+        _ = subtitle
+        _ = size
+        let selector = NSSelectorFromString("initWithTitle:image:identifier:options:children:")
+        let method = class_getInstanceMethod(UIMenu.self, selector)!
+        typealias Make = @convention(c) (AnyObject, Selector, NSString, UIImage?, NSString?, UInt, NSArray) -> AnyObject
+        let allocated = class_createInstance(UIMenu.self, 0)!
+        return unsafeBitCast(method_getImplementation(method), to: Make.self)(
+            allocated, selector, title as NSString, image,
+            identifier.map { $0.rawValue as NSString }, options.rawValue, children as NSArray
+        ) as! UIMenu
     }
 }
 extension UIContentView {
