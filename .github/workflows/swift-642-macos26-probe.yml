@@ -47,7 +47,6 @@ jobs:
           swiftly install 6.4.2
           swiftly use 6.4.2
           echo "$HOME/.swiftly/bin" >> "$GITHUB_PATH"
-          echo "TOOLCHAINS=$(find "$HOME/Library/Developer/Toolchains" -maxdepth 2 -name Info.plist -print -quit | xargs -I{} /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "{}")" >> "$GITHUB_ENV"
           swift --version
           swiftc --version
 
@@ -55,10 +54,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          unset TOOLCHAINS
           source "$HOME/.swiftly/env.sh"
           swiftly use 6.4.2
           swift --version | tee /tmp/swift-version.txt
-          grep -F 'swiftlang-6.4.2.1.9' /tmp/swift-version.txt
+          grep -F 'Apple Swift version 6.4.2' /tmp/swift-version.txt
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
           echo "Using iPhoneOS SDK $SDK_VERSION at $SDK"
