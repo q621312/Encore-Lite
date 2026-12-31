@@ -34,6 +34,10 @@ jobs:
       - name: Check Python syntax
         run: |
           python3 -m py_compile \
+            scripts/build_lite.py \
+            scripts/build_compat_fixture.py \
+            scripts/build_local_compat.py \
+            scripts/build_mobile.py \
             scripts/check_ios15_export_source.py \
             tweak/tests/system15.py \
             tweak/tests/standalone.py
