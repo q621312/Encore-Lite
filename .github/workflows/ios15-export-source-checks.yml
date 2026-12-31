@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   source-checks:
-    name: Source audit and host-selection tests
+    name: Source audit and syntax checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
