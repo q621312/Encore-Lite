@@ -24,7 +24,7 @@ def require(condition, message, errors):
 def main():
     errors = []
     control = read("tweak/package/control")
-    version = re.search(r"^Version:\\s*(.+)$", control, re.M)
+    version = re.search(r"^Version:\s*(.+)$", control, re.M)
     require(bool(version and version.group(1).strip() == "0.6.8"),
             "The source baseline is not Encore Lite 0.6.8.", errors)
 
