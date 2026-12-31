@@ -1,4 +1,5 @@
 name: Swift 6.4.2 standalone toolchain probe
+# Cache verification rerun: ensure the Swiftly toolchain restores without downloading.
 
 on:
   push:
