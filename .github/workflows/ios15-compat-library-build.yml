@@ -1,0 +1,84 @@
+name: iOS 15 compatibility library build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios15-standalone-export
+    paths:
+      - ".github/workflows/ios15-compat-library-build.yml"
+      - "scripts/**"
+      - "shims/**"
+      - "local/**"
+      - "third_party/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios15-compat:
+    name: Compile and verify iOS 15.6 EncoreApps16
+    runs-on: macos-15-intel
+    timeout-minutes: 180
+    steps:
+      - name: Check out isolated iOS 15 export branch
+        uses: actions/checkout@v4
+        with:
+          ref: ios15-standalone-export
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Cache Swift runtime source checkout
+        uses: actions/cache@v4
+        with:
+          path: build/modern/swiftrt/swift-6.4.2
+          key: ios15-swift-runtime-6.4.2-${{ runner.os }}-${{ runner.arch }}-v1
+
+      - name: Install build dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check numpy
+          brew install opus
+          brew install blacktop/tap/ipsw
+
+      - name: Extract iOS 15.6 declarations
+        run: bash scripts/ios15_baseline.sh 19G71
+
+      - name: Extract iOS 16.7 declarations for API delta analysis
+        run: bash scripts/ios15_baseline.sh 20H19
+
+      - name: Verify all build prerequisites
+        run: python3 scripts/build_lite.py --ios15 --prepared --check-inputs
+
+      - name: Compile iOS 15.6 compatibility library
+        run: python3 scripts/build_lite.py --ios15 --prepared
+
+      - name: Verify library architecture, platform, exports and signature
+        run: |
+          set -euo pipefail
+          LIB=build/ios15/19G71/compat/EncoreApps16.dylib
+          test -s "$LIB"
+          file "$LIB"
+          lipo -verify_arch arm64 "$LIB"
+          codesign --verify --strict "$LIB"
+          xcrun vtool -show-build "$LIB"
+          nm -gjU "$LIB" | sort > build/ios15/19G71/compat/exports.txt
+          shasum -a 256 "$LIB"
+
+      - name: Upload iOS 15 compatibility library
+        uses: actions/upload-artifact@v4
+        with:
+          name: encoreapps16-ios15-19G71
+          path: |
+            build/ios15/19G71/compat/EncoreApps16.dylib
+            build/ios15/19G71/compat/exports.txt
+          if-no-files-found: error
+          retention-days: 14
