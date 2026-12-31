@@ -10,7 +10,7 @@ fi
 cd "$DEST"
 git sparse-checkout set --no-cone \
   stdlib/public/core stdlib/public/Concurrency stdlib/public/Observation stdlib/public/Synchronization \
-  stdlib/public/runtime stdlib/public/SwiftShims stdlib/public/CompatibilityOverride stdlib/include \
+  stdlib/public/runtime stdlib/public/SwiftShims stdlib/public/CompatibilityOverride stdlib/public/stubs/Unicode stdlib/include \
   include/swift/ABI include/swift/Runtime include/swift/Basic include/swift/Demangling include/swift/Threading \
   '/lib/Demangling/' '/stdlib/public/LLVMSupport/' \
   include/swift/Remote include/swift/RemoteInspection include/swift/Reflection \
