@@ -1,0 +1,39 @@
+name: iOS 15 legacy SDK inventory
+
+on:
+  push:
+    branches:
+      - ios15-standalone-export
+    paths:
+      - .github/workflows/ios15-legacy-sdk-inventory.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: Check legacy SDK availability on Xcode 27 runner
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Check out isolated branch
+        uses: actions/checkout@v4
+        with:
+          ref: ios15-standalone-export
+
+      - name: Inventory installed Xcode and SDKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== selected Xcode ==="
+          xcode-select -p
+          xcodebuild -version
+          echo "=== selected SDKs ==="
+          xcodebuild -showsdks
+          echo "=== installed Xcode applications ==="
+          find /Applications -maxdepth 3 -type d -name 'Xcode*.app' -print | sort
+          echo "=== installed macOS and iOS SDK directories ==="
+          find /Applications -maxdepth 7 -type d \\( -name 'MacOSX*.sdk' -o -name 'iPhoneOS*.sdk' \\) -print | sort
+          echo "=== toolchain directories ==="
+          find /Library/Developer/Toolchains -maxdepth 3 -type d -name '*.xctoolchain' -print 2>/dev/null | sort || true
