@@ -105,16 +105,16 @@ extension AttributedString {
         fileprivate var _upper: Int { offset(bounds.upperBound) }
     }
 
-    func _encoreUTF8() -> AttributedString.EncoreFoundationSeam::UTF8View { .init(self) }
-    public var utf8: AttributedString.EncoreFoundationSeam::UTF8View { _encoreUTF8() }
+    func _encoreUTF8() -> AttributedString.UTF8View { .init(self) }
+    public var utf8: AttributedString.UTF8View { _encoreUTF8() }
 }
 
-extension AttributedString.EncoreFoundationSeam::UTF8View: BidirectionalCollection {
+extension AttributedString.UTF8View: BidirectionalCollection {
     public typealias Element = UTF8.CodeUnit
     public typealias Index = AttributedString.Index
-    public typealias SubSequence = AttributedString.EncoreFoundationSeam::UTF8View
-    public typealias Indices = DefaultIndices<AttributedString.EncoreFoundationSeam::UTF8View>
-    public typealias Iterator = IndexingIterator<AttributedString.EncoreFoundationSeam::UTF8View>
+    public typealias SubSequence = AttributedString.UTF8View
+    public typealias Indices = DefaultIndices<AttributedString.UTF8View>
+    public typealias Iterator = IndexingIterator<AttributedString.UTF8View>
 
     public var startIndex: AttributedString.Index { bounds.lowerBound }
     public var endIndex: AttributedString.Index { bounds.upperBound }
@@ -155,7 +155,7 @@ extension AttributedString.EncoreFoundationSeam::UTF8View: BidirectionalCollecti
         indexer.string.utf8[indexer.stringIndex(index)]
     }
 
-    public subscript(bounds: Range<AttributedString.Index>) -> AttributedString.EncoreFoundationSeam::UTF8View {
+    public subscript(bounds: Range<AttributedString.Index>) -> AttributedString.UTF8View {
         .init(indexer: indexer, bounds: bounds)
     }
 }
@@ -194,16 +194,16 @@ extension AttributedString {
         fileprivate func _index(atOffset offset: Int) -> AttributedString.Index { index(atOffset: offset) }
     }
 
-    func _encoreUTF16() -> AttributedString.EncoreFoundationSeam::UTF16View { .init(self) }
-    public var utf16: AttributedString.EncoreFoundationSeam::UTF16View { _encoreUTF16() }
+    func _encoreUTF16() -> AttributedString.UTF16View { .init(self) }
+    public var utf16: AttributedString.UTF16View { _encoreUTF16() }
 }
 
-extension AttributedString.EncoreFoundationSeam::UTF16View: BidirectionalCollection {
+extension AttributedString.UTF16View: BidirectionalCollection {
     public typealias Element = UTF16.CodeUnit
     public typealias Index = AttributedString.Index
-    public typealias SubSequence = AttributedString.EncoreFoundationSeam::UTF16View
-    public typealias Indices = DefaultIndices<AttributedString.EncoreFoundationSeam::UTF16View>
-    public typealias Iterator = IndexingIterator<AttributedString.EncoreFoundationSeam::UTF16View>
+    public typealias SubSequence = AttributedString.UTF16View
+    public typealias Indices = DefaultIndices<AttributedString.UTF16View>
+    public typealias Iterator = IndexingIterator<AttributedString.UTF16View>
 
     public var startIndex: AttributedString.Index { bounds.lowerBound }
     public var endIndex: AttributedString.Index { bounds.upperBound }
@@ -242,17 +242,17 @@ extension AttributedString.EncoreFoundationSeam::UTF16View: BidirectionalCollect
         indexer.string.utf16[indexer.stringIndex(index)]
     }
 
-    public subscript(bounds: Range<AttributedString.Index>) -> AttributedString.EncoreFoundationSeam::UTF16View {
+    public subscript(bounds: Range<AttributedString.Index>) -> AttributedString.UTF16View {
         .init(indexer: indexer, bounds: bounds)
     }
 }
 
 extension AttributedSubstring {
-    public var utf8: AttributedString.EncoreFoundationSeam::UTF8View {
+    public var utf8: AttributedString.UTF8View {
         .init(indexer: _EncoreTextIndexer(AttributedString(self)), bounds: _encoreRebasedBounds())
     }
 
-    public var utf16: AttributedString.EncoreFoundationSeam::UTF16View {
+    public var utf16: AttributedString.UTF16View {
         .init(indexer: _EncoreTextIndexer(AttributedString(self)), bounds: _encoreRebasedBounds())
     }
 
@@ -267,13 +267,13 @@ extension AttributedSubstring {
 // dispatch thunk Apple's clients call is provided here and resolves the view from the concrete type.
 extension AttributedStringProtocol {
     @_silgen_name("$s10Foundation24AttributedStringProtocolP4utf8AA0bC0V8UTF8ViewVvgTj")
-    public func _encore_utf8Thunk() -> AttributedString.EncoreFoundationSeam::UTF8View {
+    public func _encore_utf8Thunk() -> AttributedString.UTF8View {
         if let string = self as? AttributedString { return string._encoreUTF8() }
         return AttributedString(self[startIndex..<endIndex])._encoreUTF8()
     }
 
     @_silgen_name("$s10Foundation24AttributedStringProtocolP5utf16AA0bC0V9UTF16ViewVvgTj")
-    public func _encore_utf16Thunk() -> AttributedString.EncoreFoundationSeam::UTF16View {
+    public func _encore_utf16Thunk() -> AttributedString.UTF16View {
         if let string = self as? AttributedString { return string._encoreUTF16() }
         return AttributedString(self[startIndex..<endIndex])._encoreUTF16()
     }
@@ -512,7 +512,7 @@ extension AttributedString {
 
 extension AttributeScopes.FoundationAttributes {
     @frozen public enum WritingDirectionAttribute: CodableAttributedStringKey {
-        public typealias Value = AttributedString.EncoreFoundationSeam::WritingDirection
+        public typealias Value = AttributedString.WritingDirection
         public static let name: String = "Foundation.WritingDirectionAttribute"
     }
 }
