@@ -19,22 +19,3 @@ extension SystemLanguageModel.Availability.UnavailableReason {
     public func hash(into hasher: inout Hasher) { hasher.combine(number) }
     public var hashValue: Int { number.hashValue }
 }
-extension PrivateCloudComputeLanguageModel {
-    final public var availability: PrivateCloudComputeLanguageModel.Availability { .unavailable(.deviceNotEligible) }
-    final public var isAvailable: Bool { false }
-}
-extension PrivateCloudComputeLanguageModel.Availability {
-    public static func == (a: PrivateCloudComputeLanguageModel.Availability, b: PrivateCloudComputeLanguageModel.Availability) -> Bool {
-        switch (a, b) {
-        case (.available, .available): true
-        case (.unavailable(let x), .unavailable(let y)): x == y
-        default: false
-        }
-    }
-}
-extension PrivateCloudComputeLanguageModel.Availability.UnavailableReason {
-    private var isNotReady: Bool { if case .deviceNotEligible = self { false } else { true } }
-    public static func == (a: PrivateCloudComputeLanguageModel.Availability.UnavailableReason, b: PrivateCloudComputeLanguageModel.Availability.UnavailableReason) -> Bool { a.isNotReady == b.isNotReady }
-    public func hash(into hasher: inout Hasher) { hasher.combine(isNotReady) }
-    public var hashValue: Int { isNotReady.hashValue }
-}
