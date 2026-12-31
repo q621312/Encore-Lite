@@ -56,7 +56,7 @@ def main():
             got = run(['for', str(major), str(minor)])
             assert got == want, ((major, minor), got, want)
         assert run(['for', '15', '8']) == (15, 0, -1)
-        # iOS 15 enables patching, automatic patching, launch gating, App Store installer, store and decryption; export and widgets stay off.
+        # iOS 15 enables patching, automatic patching, launch gating, App Store installer, store, decryption and standalone export; widget memory stays off.
         flags = subprocess.check_output([binary, 'for', '15', '6'], text=True).split()
         assert flags[3:11] == ['1', '1', '1', '1', '1', '1', '1', '0'], flags
         for env, want in [({}, (16, 0, -1)), ({'ENCORE_SYSTEM': '16'}, (16, 0, -1)),
