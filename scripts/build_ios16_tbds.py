@@ -54,17 +54,32 @@ def main():
     cache = dsc.Cache(str(args.cache))
     args.out.mkdir(parents=True, exist_ok=True)
     written = 0
+    wanted_paths = []
+    empty_exports = []
+    existing = 0
     for path in sorted(cache.by_path):
         target = args.out / (path.rsplit('/', 1)[-1] + '.tbd')
-        if not wanted(path) or target.exists():
+        if not wanted(path):
+            continue
+        wanted_paths.append(path)
+        if target.exists():
+            existing += 1
             continue
         names = sorted(exports(cache, path))
         if not names:
+            empty_exports.append(path)
             continue
         target.write_text("--- !tapi-tbd\ntbd-version: 4\ntargets: [ arm64-ios ]\ninstall-name: '%s'\nexports:\n"
                           "  - targets: [ arm64-ios ]\n    symbols: [ %s ]\n...\n"
                           % (path, ', '.join("'%s'" % n for n in names)))
         written += 1
+    print('dyld cache images: %d' % len(cache.by_path))
+    print('candidate framework/system libraries: %d' % len(wanted_paths))
+    print('candidates with no parsed exports: %d' % len(empty_exports))
+    print('candidates already present: %d' % existing)
+    for label, paths in (("candidate samples", wanted_paths), ("empty-export samples", empty_exports)):
+        for path in paths[:12]:
+            print('%s: %s' % (label, path))
     print('wrote %d stubs into %s' % (written, args.out))
 
 
