@@ -73,15 +73,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/test/root
-          dpkg-deb -x original.deb build/test/root
-          test -f build/test/root/var/jb/usr/bin/encore-patch
-          install -m 755 build/test/encore-patch build/test/root/var/jb/usr/bin/encore-patch
-          mkdir -p build/test/root/DEBIAN
-          dpkg-deb -e original.deb build/test/root/DEBIAN
-          dpkg-deb -b build/test/root encore-lite-0.6.8-ios15-export-test.deb
-          dpkg-deb --info build/test/encore-lite-0.6.8-ios15-export-test.deb
-          dpkg-deb --contents build/test/encore-lite-0.6.8-ios15-export-test.deb | grep 'usr/bin/encore-patch'
+          WORK="$PWD/build/test/package"
+          mkdir -p "$WORK/root" "$WORK/control" build/test/verify
+          cd "$WORK"
+          ar -x "$GITHUB_WORKSPACE/original.deb"
+          test -f debian-binary
+          test -n "$(find . -maxdepth 1 -name 'control.tar.*' -print -quit)"
+          test -n "$(find . -maxdepth 1 -name 'data.tar.*' -print -quit)"
+          tar -xf ./data.tar.* -C root
+          tar -xf ./control.tar.* -C control
+          test -f root/var/jb/usr/bin/encore-patch
+          install -m 755 "$GITHUB_WORKSPACE/build/test/encore-patch" root/var/jb/usr/bin/encore-patch
+          printf '2.0\n' > debian-binary
+          tar -czf control.tar.gz -C control .
+          tar -czf data.tar.gz -C root .
+          ar -qc "$GITHUB_WORKSPACE/encore-lite-0.6.8-ios15-export-test.deb" \
+            debian-binary control.tar.gz data.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          ar -t encore-lite-0.6.8-ios15-export-test.deb
+          mkdir -p build/test/verify
+          cd build/test/verify
+          ar -x "$GITHUB_WORKSPACE/encore-lite-0.6.8-ios15-export-test.deb"
+          test "$(cat debian-binary)" = "2.0"
+          mkdir root control
+          tar -xf control.tar.gz -C control
+          tar -xf data.tar.gz -C root
+          test -x root/var/jb/usr/bin/encore-patch
+          file root/var/jb/usr/bin/encore-patch
+          xcrun --sdk iphoneos lipo -info root/var/jb/usr/bin/encore-patch
+          test -f control/control
+          ls -lh "$GITHUB_WORKSPACE/encore-lite-0.6.8-ios15-export-test.deb"
 
       - name: Upload test package and compiled patcher
         uses: actions/upload-artifact@v4
