@@ -87,13 +87,13 @@ jobs:
           printf '2.0\n' > debian-binary
           tar -czf control.tar.gz -C control .
           tar -czf data.tar.gz -C root .
-          ar -qc "$GITHUB_WORKSPACE/encore-lite-0.6.8-ios15-export-test.deb" \
+          ar -qc "$GITHUB_WORKSPACE/build/test/encore-lite-0.6.8-ios15-export-test.deb" \
             debian-binary control.tar.gz data.tar.gz
           cd "$GITHUB_WORKSPACE"
-          ar -t encore-lite-0.6.8-ios15-export-test.deb
+          ar -t build/test/encore-lite-0.6.8-ios15-export-test.deb
           mkdir -p build/test/verify
           cd build/test/verify
-          ar -x "$GITHUB_WORKSPACE/encore-lite-0.6.8-ios15-export-test.deb"
+          ar -x "$GITHUB_WORKSPACE/build/test/encore-lite-0.6.8-ios15-export-test.deb"
           test "$(cat debian-binary)" = "2.0"
           mkdir root control
           tar -xf control.tar.gz -C control
@@ -102,7 +102,7 @@ jobs:
           file root/var/jb/usr/bin/encore-patch
           xcrun --sdk iphoneos lipo -info root/var/jb/usr/bin/encore-patch
           test -f control/control
-          ls -lh "$GITHUB_WORKSPACE/encore-lite-0.6.8-ios15-export-test.deb"
+          ls -lh "$GITHUB_WORKSPACE/build/test/encore-lite-0.6.8-ios15-export-test.deb"
 
       - name: Upload test package and compiled patcher
         uses: actions/upload-artifact@v4
