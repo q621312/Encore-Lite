@@ -50,10 +50,17 @@ def main():
             "missing executable: " in fixture_script,
             "The iOS 15 compatibility fixture must validate its library, declarations, source files, and Apple tools before compiling.", errors)
 
+    ios15_tbd_script = read("scripts/build_ios15_tbds.py")
+    require("ipsw" in ios15_tbd_script and "dyld" in ios15_tbd_script and
+            "tapi" in ios15_tbd_script and all(name in ios15_tbd_script for name in
+            ("UIKit", "Foundation", "SwiftUI", "libswiftCore.dylib")),
+            "The iOS 15 stub generator must use split-cache-aware IPSW extraction and TAPI for all required host libraries.", errors)
+
     baseline_script = read("scripts/ios15_baseline.sh")
     require("components=Cryptex1,SystemOS" in baseline_script and
             "sys.argv[3].split(',')" in baseline_script and
-            "for component in $components" in baseline_script,
+            "for component in $components" in baseline_script and
+            "build_ios15_tbds.py" in baseline_script,
             "The iOS 16 restore-image extractor must handle Cryptex1 and SystemOS as separate manifest components.", errors)
     require("find \"$mount\" -type f -name dyld_shared_cache_arm64" in baseline_script,
             "The restore-image extractor must locate the dyld cache in the mounted component images.", errors)
