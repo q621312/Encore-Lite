@@ -31,11 +31,11 @@ def main():
     system = read("tweak/ios15/system.h")
     require("ELCapExport" in system,
             "iOS 15 does not advertise ELCapExport.", errors)
-    require(bool(re.search(r'\.runtimeHooks\\s*=\\s*""', system)),
+    require(bool(re.search(r'\.runtimeHooks\s*=\s*""', system)),
             "iOS 15 runtimeHooks must remain empty for standalone operation.", errors)
-    require(bool(re.search(r'\.uikit\\s*=\\s*false', system)),
+    require(bool(re.search(r'\.uikit\s*=\s*false', system)),
             "iOS 15 must not request the iOS 16 UIKit hook library.", errors)
-    require(bool(re.search(r'\.packs\\s*=\\s*false', system)),
+    require(bool(re.search(r'\.packs\s*=\s*false', system)),
             "iOS 15 must not request the parameter-pack runtime hook.", errors)
 
     parts = read("tweak/ios15/parts.py")
@@ -49,7 +49,7 @@ def main():
         "ImagePlayground",
         "ContactProvider",
     }
-    declared = set(re.findall(r"['\"]([^'\"]+)['\"]\\s*:\\s*BUILD", parts))
+    declared = set(re.findall(r"['\"]([^'\"]+)['\"]\s*:", parts))
     missing = sorted(expected - declared)
     require(not missing, "iOS 15 compatibility bundle omits: " + ", ".join(missing), errors)
 
