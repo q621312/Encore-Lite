@@ -5,6 +5,7 @@ The fixture is compiled as an iOS 16-targeted Swift app. Its test imports are
 bound to the embedded EncoreApps16.dylib through a test-only link stub; all
 other imports are linked against the iOS 15.6 provider declarations.
 """
+import argparse
 from hashlib import sha256
 from pathlib import Path
 import os
@@ -199,10 +200,38 @@ def sign(path, entitlements=None):
 
 
 def main():
-    if not LIBRARY.is_file():
-        raise SystemExit(f'Missing {LIBRARY}; build the library first')
-    if not (IOS15 / 'Foundation.tbd').is_file():
-        raise SystemExit(f'Missing iOS 15.6 declarations under {IOS15}')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check-inputs', action='store_true',
+                        help='Check the library, declarations, fixture sources, and Apple tools without building')
+    args = parser.parse_args()
+    required = [
+        LIBRARY,
+        IOS15 / 'Foundation.tbd',
+        IOS15 / 'UIKit.tbd',
+        IOS15 / 'SwiftUI.tbd',
+        IOS15 / 'libswiftCore.dylib.tbd',
+        SOURCE / 'main.m',
+        SOURCE / 'Fixture.swift',
+        SOURCE / 'Info.plist',
+        SOURCE / 'entitlements.plist',
+    ]
+    missing = [path for path in required if not path.is_file() or path.stat().st_size == 0]
+    tools = ('xcrun', 'nm', 'ditto', 'codesign')
+    missing_tools = [tool for tool in tools if shutil.which(tool) is None]
+    if missing or missing_tools:
+        details = [str(path.relative_to(ROOT)) for path in missing]
+        details += ['missing executable: ' + tool for tool in missing_tools]
+        raise SystemExit('iOS 15 fixture prerequisites are incomplete:\\n  ' + '\\n  '.join(details))
+    sdk = output('xcrun', '--sdk', 'iphoneos', '--show-sdk-path').strip()
+    if not Path(sdk).is_dir():
+        raise SystemExit('Xcode iPhoneOS SDK is not available: ' + sdk)
+    if args.check_inputs:
+        print('iOS 15 fixture prerequisites: PASS')
+        print('Compatibility library:', LIBRARY)
+        print('iOS 15 declarations:', IOS15)
+        print('iPhoneOS SDK:', sdk)
+        print('Apple tools:', ', '.join(tools))
+        return
     if WORK.exists():
         shutil.rmtree(WORK)
     WORK.mkdir(parents=True)
