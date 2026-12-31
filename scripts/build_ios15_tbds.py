@@ -25,11 +25,13 @@ def main():
     args = parser.parse_args()
 
     ipsw = shutil.which("ipsw")
-    tapi = shutil.which("tapi") or shutil.which("xcrun")
+    tapi = shutil.which("tapi")
+    xcrun = shutil.which("xcrun")
+    if not tapi and not xcrun:
+        parser.error("missing executable: xcrun/tapi (Xcode command line tools)")
+    tapi_command = [tapi] if tapi else [xcrun, "tapi"]
     if not ipsw:
         parser.error("missing executable: ipsw (install blacktop/tap/ipsw)")
-    if not tapi:
-        parser.error("missing executable: xcrun/tapi (Xcode command line tools)")
     if not args.cache.is_file():
         parser.error(f"dyld cache not found: {args.cache}")
 
@@ -44,7 +46,7 @@ def main():
             if len(candidates) != 1:
                 raise RuntimeError(f"{name}: expected one extracted Mach-O, found {len(candidates)}")
             output = args.out / f"{name}.tbd"
-            run([tapi, "stubify", "--filetype=tbd-v4", "-o", output, candidates[0]])
+            run([*tapi_command, "stubify", "--filetype=tbd-v4", "-o", output, candidates[0]])
             if not output.is_file() or output.stat().st_size == 0:
                 raise RuntimeError(f"{name}: TAPI did not create {output}")
             print(f"created {output} ({output.stat().st_size} bytes)")
