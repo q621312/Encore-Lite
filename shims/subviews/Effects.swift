@@ -168,11 +168,11 @@ extension MatchedTransitionSourceConfiguration {
 extension View {
     @_silgen_name("$s7SwiftUI4ViewPAAE18listSectionSpacingyQrAA04ListeF0VF")
     public func listSectionSpacing(_ spacing: ListSectionSpacing) -> some View {
-        modifier(_TraitWritingModifier<EncoreViews::ListSectionSpacingTraitKey>(value: spacing)).environment(\.listSectionSpacing, spacing)
+        modifier(_TraitWritingModifier<ListSectionSpacingTraitKey>(value: spacing)).environment(\.listSectionSpacing, spacing)
     }
     @_silgen_name("$s7SwiftUI4ViewPAAE18listSectionSpacingyQr12CoreGraphics7CGFloatVF")
     public func encoreListSectionSpacing(_ spacing: CGFloat) -> some View {
-        modifier(_TraitWritingModifier<EncoreViews::ListSectionSpacingTraitKey>(value: .custom(spacing)))
+        modifier(_TraitWritingModifier<ListSectionSpacingTraitKey>(value: .custom(spacing)))
             .environment(\.listSectionSpacing, .custom(spacing))
     }
     public func badgeProminence(_ prominence: BadgeProminence) -> some View { environment(\.encoreBadgeProminence, prominence) }
