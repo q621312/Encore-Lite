@@ -4,7 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 import os
+import platform
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -20,7 +22,22 @@ SHIMS = ROOT / 'shims'
 LOCAL = ROOT / 'local/takeover'
 BASE = LOCAL / 'base'
 BUNDLE = LOCAL / 'assets-local/Assets_Assets.bundle'
-OPUS = Path(os.environ.get('ENCORE_OPUS_PREFIX', '/opt/homebrew/opt/opus')).resolve()
+def opus_prefix():
+    """Find Homebrew's Opus prefix on both Apple Silicon and Intel build hosts."""
+    override = os.environ.get('ENCORE_OPUS_PREFIX')
+    if override:
+        return Path(override).expanduser().resolve()
+    brew = shutil.which('brew')
+    if brew:
+        result = subprocess.run([brew, '--prefix', 'opus'], capture_output=True, text=True)
+        if result.returncode == 0 and result.stdout.strip():
+            return Path(result.stdout.strip()).resolve()
+    # Homebrew's standard prefixes: /opt/homebrew on arm64, /usr/local on Intel.
+    return Path('/usr/local/opt/opus' if platform.machine().lower() in ('x86_64', 'amd64')
+                else '/opt/homebrew/opt/opus')
+
+
+OPUS = opus_prefix()
 AUDIO_LINK = ['-Wl,-load_hidden,' + str(OPUS / 'lib/libopus.a'), '-framework', 'CoreMedia']
 OUTPUT = ROOT / 'build/encorecompat.dylib'
 
