@@ -42,17 +42,30 @@ with zipfile.ZipFile(work / 'os.ipsw') as archive:
     manifest = plistlib.loads(archive.read('BuildManifest.plist'))
     if manifest['ProductBuildVersion'] != build:
         raise ValueError('Unexpected restore build: ' + manifest['ProductBuildVersion'])
+    extracted = set()
+    required = {'OS'} if build == '19G71' else {'SystemOS'}
     for component in components:
-        paths = {identity['Manifest'][component]['Info']['Path']
-                 for identity in manifest['BuildIdentities']
-                 if component in identity.get('Manifest', {})
-                 and identity['Manifest'][component].get('Info', {}).get('Path')}
+        # Some restore manifests expose Cryptex1 and SystemOS as one
+        # comma-delimited component key; others expose only SystemOS.
+        paths = {
+            item['Info']['Path']
+            for identity in manifest['BuildIdentities']
+            for key, item in identity.get('Manifest', {}).items()
+            if component in key.split(',')
+            and item.get('Info', {}).get('Path')
+        }
+        if not paths and component not in required:
+            print(f'Optional restore component absent: {component}')
+            continue
         if len(paths) != 1:
             raise ValueError(f'Expected one {component} image, found {len(paths)}')
         path = paths.pop()
         destination = work / (component + '.dmg')
         with archive.open(path) as src, destination.open('wb') as dst:
             shutil.copyfileobj(src, dst, 1024 * 1024)
+        extracted.add(component)
+    if not required.issubset(extracted):
+        raise ValueError('Missing required restore components: ' + ', '.join(sorted(required - extracted)))
 PY
 rm "$work/os.ipsw"
 mkdir -p "$mount"
