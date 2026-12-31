@@ -12,6 +12,10 @@ on:
       - "local/**"
       - "third_party/**"
 
+concurrency:
+  group: ios15-compat-library-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
