@@ -28,6 +28,13 @@ def main():
     require(bool(version and version.group(1).strip() == "0.6.8"),
             "The source baseline is not Encore Lite 0.6.8.", errors)
 
+    build_script = read("scripts/build_local_compat.py")
+    require("def opus_prefix()" in build_script and
+            "brew, '--prefix', 'opus'" in build_script and
+            "'/usr/local/opt/opus'" in build_script and
+            "'/opt/homebrew/opt/opus'" in build_script,
+            "The mobile build must resolve Opus for both Intel and Apple Silicon Homebrew hosts.", errors)
+
     baseline_script = read("scripts/ios15_baseline.sh")
     require("components=Cryptex1,SystemOS" in baseline_script and
             "sys.argv[3].split(',')" in baseline_script and
