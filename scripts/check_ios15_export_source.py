@@ -28,6 +28,14 @@ def main():
     require(bool(version and version.group(1).strip() == "0.6.8"),
             "The source baseline is not Encore Lite 0.6.8.", errors)
 
+    baseline_script = read("scripts/ios15_baseline.sh")
+    require("components=Cryptex1,SystemOS" in baseline_script and
+            "sys.argv[3].split(',')" in baseline_script and
+            "for component in $components" in baseline_script,
+            "The iOS 16 restore-image extractor must handle Cryptex1 and SystemOS as separate manifest components.", errors)
+    require("find \"$mount\" -type f -name dyld_shared_cache_arm64" in baseline_script,
+            "The restore-image extractor must locate the dyld cache in the mounted component images.", errors)
+
     system = read("tweak/ios15/system.h")
     require("ELCapExport" in system,
             "iOS 15 does not advertise ELCapExport.", errors)
