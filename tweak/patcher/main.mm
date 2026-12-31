@@ -85,6 +85,7 @@ static NSString *onPhone(NSString *path) {
 static uint32_t hostVersion() {
 #if TARGET_OS_OSX
     if (const char *version = getenv("ENCORE_TEST_IOS")) return encore_target_version(version);
+    if (const char *version = getenv("ENCORE_SYSTEM")) return encore_target_version(version);
 #endif
     return ELHostVersion();
 }
