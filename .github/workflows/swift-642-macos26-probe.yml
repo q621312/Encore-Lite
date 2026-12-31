@@ -41,8 +41,10 @@ jobs:
         id: swiftly-cache
         uses: actions/cache@v4
         with:
-          path: ~/.swiftly
-          key: ${{ runner.os }}-${{ runner.arch }}-swiftly-6.4.2-v1
+          path: |
+            ~/.swiftly
+            ~/Library/Developer/Toolchains
+          key: ${{ runner.os }}-${{ runner.arch }}-swiftly-6.4.2-v2
 
       - name: Install Swiftly and standalone Swift 6.4.2 (cache miss only)
         if: steps.swiftly-cache.outputs.cache-hit != 'true'
